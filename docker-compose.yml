@@ -1,0 +1,17 @@
+services:
+  wrapped:
+    build: .
+    image: navidrome-wrapped:latest
+    container_name: navidrome-wrapped
+    restart: unless-stopped
+    ports:
+      - "8091:8090"
+    environment:
+      TZ: Europe/Berlin
+      ND_DB: /navidrome/navidrome.db
+    volumes:
+      # Navidrome-Datenordner: die DB wird nur lesend geöffnet (mode=ro),
+      # der Ordner muss aber beschreibbar sein, weil SQLite im WAL-Modus die -shm-Datei nutzt.
+      - ${NAVIDROME_DATA:-/home/bonbon/Navidrome/data}:/navidrome
+      # Musik wie im Navidrome-Container unter /music, für Cover und Hörproben
+      - ${MUSIC_DIR:-/home/bonbon/Jelly/Musik}:/music:ro
