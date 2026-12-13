@@ -139,7 +139,7 @@ class Handler(BaseHTTPRequestHandler):
     def api_meta(self, q):
         user = stats.resolve_user(q.get("user"))
         if not user:
-            return self.send_json({"error": "Keine Benutzer gefunden"}, HTTPStatus.NOT_FOUND)
+            return self.send_json({"error": "No users found"}, HTTPStatus.NOT_FOUND)
         self.send_json({
             "users": [{"user_name": u["user_name"], "name": u["name"], "plays": u["plays"]}
                       for u in stats.users() if u["plays"]],
@@ -150,7 +150,7 @@ class Handler(BaseHTTPRequestHandler):
     def api_wrapped(self, q):
         user = stats.resolve_user(q.get("user"))
         if not user:
-            return self.send_json({"error": "Keine Benutzer gefunden"}, HTTPStatus.NOT_FOUND)
+            return self.send_json({"error": "No users found"}, HTTPStatus.NOT_FOUND)
         year = q.get("year", "")
         year = int(year) if year.isdigit() else None
         self.send_json(wrapped_cached(user["id"], year, db_stamp()))

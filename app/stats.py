@@ -110,29 +110,17 @@ def _longest_streak(days):
 
 
 def _personality(s):
-    """Hörertyp aus einigen Kennzahlen; der deutlichste Ausschlag gewinnt."""
+    """Hörertyp aus einigen Kennzahlen; der deutlichste Ausschlag gewinnt.
+    Name und Text kommen aus dem Frontend (je nach Sprache)."""
     candidates = [
-        ("nachteule", s["night_share"] / 0.25,
-         "Die Nachteule", "Wenn andere schlafen, läuft bei dir die Musik. "
-         f"{round(s['night_share'] * 100)} % deiner Songs hörst du zwischen Mitternacht und 5 Uhr."),
-        ("dauerschleife", s["repeat_ratio"] / 3.5,
-         "Die Dauerschleife", "Ein guter Song verdient mehr als einen Durchgang. "
-         f"Jeder deiner Songs lief im Schnitt {s['repeat_ratio']:.1f}-mal."),
-        ("superfan", s["top_artist_share"] / 0.18,
-         "Der Superfan", f"{s['top_artist']} begleitet dich durchs Jahr: "
-         f"{round(s['top_artist_share'] * 100)} % deiner Hörzeit gehören einem Namen."),
-        ("entdecker", s["artist_variety"] / 0.35,
-         "Der Entdecker", f"{s['unique_artists']} verschiedene Künstler. "
-         "Du bleibst selten lange an einem Ort."),
-        ("zeitreisender", (2005 - s["avg_year"]) / 10 if s["avg_year"] else 0,
-         "Der Zeitreisende", f"Deine Musik stammt im Schnitt aus dem Jahr {s['avg_year']}. "
-         "Früher war eben doch manches besser."),
+        ("night_owl", s["night_share"] / 0.25),
+        ("repeater", s["repeat_ratio"] / 3.5),
+        ("superfan", s["top_artist_share"] / 0.18),
+        ("explorer", s["artist_variety"] / 0.35),
+        ("time_traveler", (2005 - s["avg_year"]) / 10 if s["avg_year"] else 0),
     ]
-    key, score, name, text = max(candidates, key=lambda c: c[1])
-    if score < 1:
-        key, name, text = "allrounder", "Der Allrounder", (
-            "Kein Extrem, kein Schema: Du hörst, worauf du gerade Lust hast.")
-    return {"key": key, "name": name, "text": text}
+    key, score = max(candidates, key=lambda c: c[1])
+    return {"key": key if score >= 1 else "allrounder"}
 
 
 def wrapped(user, year=None):
@@ -297,6 +285,7 @@ def wrapped(user, year=None):
         "oldest": _track(oldest, year=oldest["year"]) if oldest else None,
         "night_share": round(summary["night_share"] * 100),
         "repeat_ratio": round(summary["repeat_ratio"], 1),
+        "top_artist_share": round(summary["top_artist_share"] * 100),
         "personality": _personality(summary),
     }
 

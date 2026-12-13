@@ -3,12 +3,189 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const nf = (n) => Number(n).toLocaleString("de-DE");
-const dateLong = (iso) => new Date(iso).toLocaleDateString("de-DE", { day: "numeric", month: "long" });
-const dateFull = (iso) => new Date(iso).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
-const monthName = (ym) => new Date(ym + "-01T12:00").toLocaleDateString("de-DE", { month: "short" });
-const WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
-const WEEKDAYS_LONG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+const params0 = new URLSearchParams(location.search);
+const LANG = (params0.get("lang") || navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en";
+const LOCALE = LANG === "de" ? "de-DE" : "en-US";
+document.documentElement.lang = LANG;
+const nf = (n) => Number(n).toLocaleString(LOCALE);
+const dateLong = (iso) => new Date(iso).toLocaleDateString(LOCALE, { day: "numeric", month: "long" });
+const dateFull = (iso) => new Date(iso).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" });
+const monthName = (ym) => new Date(ym + "-01T12:00").toLocaleDateString(LOCALE, { month: "short" });
+
+// Alle Texte; Funktionen bekommen bereits escapte bzw. formatierte Werte
+const TEXT = {
+  en: {
+    weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    weekdaysLong: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    allTime: "All time",
+    hour: (h) => `${h}:00`,
+    hourComments: [
+      "When the city sleeps, you turn it up.",
+      "Music is your coffee: your day starts with headphones on.",
+      "Mornings are for your get-things-done soundtrack.",
+      "Lunch break means: volume up.",
+      "The afternoon belongs to you and your playlists.",
+      "Off work. Time for the right songs.",
+      "Late at night is when your best tracks come out.",
+    ],
+    clockAria: "Listening time by hour",
+    hey: (u) => `Hey ${u}.`,
+    yourYear: (y) => y ? `Here's your ${y} in music.` : "Here's your all-time music story.",
+    start: "Let's go ▸",
+    since: (d) => `Since ${d} you've listened to`,
+    minutesMusic: "minutes of music.",
+    minutesDetail: (h, days, plays) => `That's ${h} hours across ${days} days and ${plays} plays.`,
+    uniqueDetail: (t, a) => `${t} different tracks by ${a} artists.`,
+    startedOn: (d) => `It all started on ${d}`,
+    firstSong: (y) => `The first song of your ${y || "Navidrome journey"}:`,
+    songOfYear: "Your song of the year",
+    songPlays: (n, m) => `<span class="accent">${n} plays</span>, ${m} minutes in total.`,
+    topSongs: "Your top songs",
+    topSongsSub: "On repeat, again and again.",
+    artistNo1: "Your #1 artist",
+    artistDetail: (m, p, s) => `${m} minutes, ${p} plays, ${s} different songs.`,
+    artistMost: (t) => `Most played: “${t}”.`,
+    topArtists: "Your top artists",
+    topArtistsSub: "They shaped your year.",
+    artistSub: (m, s) => `${m} min · ${s} songs`,
+    topAlbums: "Your top albums",
+    topAlbumsSub: "Played start to finish, again and again.",
+    albumSub: (a, p) => `${a} · ${p} plays`,
+    primeTime: "Your prime time",
+    favDay: "Your favourite day",
+    favDayDetail: (m) => `That's when you played the most music: ${m} minutes.`,
+    recordDay: "Your record day",
+    minutesOneDay: "minutes in a single day.",
+    recordDetail: (p, t) => `${p} songs, with “${t}” right in the middle.`,
+    streak: "Your longest streak",
+    streakDays: "days of music in a row.",
+    streakDetail: (a, b) => `From ${a} to ${b}, not a single day without.`,
+    repeat: "Repeat mode",
+    obsessIntro: (d) => `On ${d} you couldn't get enough of`,
+    obsessTimes: (n) => `${n} times in a single day.`,
+    months: "Month by month",
+    monthsSub: "Who was on top for you.",
+    monthLine: (m, min) => `${m} · ${min} min`,
+    fresh: "Newly discovered",
+    freshArtists: (n) => n === 1 ? "new artist in your ears." : "new artists in your ears.",
+    freshShare: (p) => `${p}% of the artists you played were new to you. Leading the pack:`,
+    genres: "Your genres",
+    genreTop: "topped your charts. Also:",
+    timeTravel: "Time travel",
+    oldestIntro: "Your oldest song is from",
+    oldestDetail: (t, a) => `“${t}” by ${a}.`,
+    persona: "Your listener type",
+    personaIntro: "Based on everything we've heard, you are …",
+    personas: {
+      night_owl: ["The Night Owl", "Night Owl", (D) => `While others sleep, your music plays. ${D.night_share}% of your songs play between midnight and 5 a.m.`],
+      repeater: ["The Repeater", "Repeater", (D) => `A good song deserves more than one spin. Each of your songs played ${D.repeat_ratio} times on average.`],
+      superfan: ["The Superfan", "Superfan", (D) => `${D.top_artists[0].name} carried you through the year: ${D.top_artist_share}% of your listening time belongs to one name.`],
+      explorer: ["The Explorer", "Explorer", (D) => `${nf(D.unique_artists)} different artists. You rarely stay in one place for long.`],
+      time_traveler: ["The Time Traveler", "Time Traveler", (D) => `On average, your music is from ${D.avg_year}. Some things really were better back then.`],
+      allrounder: ["The All-Rounder", "All-Rounder", () => "No extremes, no pattern: you play whatever you feel like."],
+    },
+    wrappedLabel: (u, y) => `${u} · Wrapped ${y}`,
+    listenerType: "Listener type",
+    minutes: "Minutes",
+    primeTimeShort: "Prime time",
+    topArtistsShort: "Top artists",
+    topSongsShort: "Top songs",
+    saveImage: "Save as image",
+    again: "Again",
+    loading: "Loading your listening story …",
+    loadError: "Couldn't load Navidrome data.",
+    noScrobbles: "There are no scrobbles for this period yet.",
+    fileAll: "all-time",
+  },
+  de: {
+    weekdays: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+    weekdaysLong: ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"],
+    allTime: "Alle Zeiten",
+    hour: (h) => `${h} Uhr`,
+    hourComments: [
+      "Wenn die Stadt schläft, drehst du auf.",
+      "Musik ist dein Kaffee: Der Tag fängt bei dir mit Kopfhörern an.",
+      "Vormittags läuft bei dir der Soundtrack zum Durchziehen.",
+      "Mittagspause heißt bei dir: Lautstärke hoch.",
+      "Der Nachmittag gehört dir und deinen Playlists.",
+      "Feierabend. Zeit für die richtigen Songs.",
+      "Spät am Abend kommen bei dir die besten Tracks.",
+    ],
+    clockAria: "Hörzeit nach Uhrzeit",
+    hey: (u) => `Hey ${u}.`,
+    yourYear: (y) => y ? `Das war dein ${y} in Musik.` : "Das war deine Musik aller Zeiten.",
+    start: "Los geht's ▸",
+    since: (d) => `Seit dem ${d} hast du`,
+    minutesMusic: "Minuten Musik gehört.",
+    minutesDetail: (h, days, plays) => `Das sind ${h} Stunden, verteilt auf ${days} Tage und ${plays} Songs.`,
+    uniqueDetail: (t, a) => `${t} verschiedene Titel von ${a} Künstlern.`,
+    startedOn: (d) => `Es fing an am ${d}`,
+    firstSong: (y) => `Der erste Song in deinem ${y || "Navidrome"}:`,
+    songOfYear: "Dein Song des Jahres",
+    songPlays: (n, m) => `<span class="accent">${n}-mal</span> gehört, ${m} Minuten insgesamt.`,
+    topSongs: "Deine Top-Songs",
+    topSongsSub: "Die liefen bei dir in Dauerschleife.",
+    artistNo1: "Dein Künstler Nr. 1",
+    artistDetail: (m, p, s) => `${m} Minuten, ${p} Plays, ${s} verschiedene Songs.`,
+    artistMost: (t) => `Am meisten lief „${t}“.`,
+    topArtists: "Deine Top-Künstler",
+    topArtistsSub: "Die haben dein Jahr geprägt.",
+    artistSub: (m, s) => `${m} Min · ${s} Songs`,
+    topAlbums: "Deine Top-Alben",
+    topAlbumsSub: "Am Stück gehört, immer wieder.",
+    albumSub: (a, p) => `${a} · ${p} Plays`,
+    primeTime: "Deine Prime Time",
+    favDay: "Dein Lieblingstag",
+    favDayDetail: (m) => `Da lief bei dir am meisten Musik: ${m} Minuten.`,
+    recordDay: "Dein Rekordtag",
+    minutesOneDay: "Minuten an einem Tag.",
+    recordDetail: (p, t) => `${p} Songs, und „${t}“ war mittendrin.`,
+    streak: "Deine längste Serie",
+    streakDays: "Tage am Stück Musik.",
+    streakDetail: (a, b) => `Vom ${a} bis zum ${b} gab es keinen Tag ohne.`,
+    repeat: "Repeat-Modus",
+    obsessIntro: (d) => `Am ${d} konntest du nicht genug kriegen von`,
+    obsessTimes: (n) => `${n}-mal an einem einzigen Tag.`,
+    months: "Monat für Monat",
+    monthsSub: "Wer bei dir gerade dran war.",
+    monthLine: (m, min) => `${m} · ${min} Min`,
+    fresh: "Neu entdeckt",
+    freshArtists: (n) => n === 1 ? "neuer Künstler in deinen Ohren." : "neue Künstler in deinen Ohren.",
+    freshShare: (p) => `${p} % der Künstler, die du gehört hast, waren neu für dich. Ganz vorne:`,
+    genres: "Deine Genres",
+    genreTop: "stand bei dir ganz oben. Dazu:",
+    timeTravel: "Zeitreise",
+    oldestIntro: "Dein ältester Song stammt aus dem Jahr",
+    oldestDetail: (t, a) => `„${t}“ von ${a}.`,
+    persona: "Dein Hörertyp",
+    personaIntro: "Nach allem, was wir gehört haben, bist du …",
+    personas: {
+      night_owl: ["Die Nachteule", "Nachteule", (D) => `Wenn andere schlafen, läuft bei dir die Musik. ${D.night_share} % deiner Songs hörst du zwischen Mitternacht und 5 Uhr.`],
+      repeater: ["Die Dauerschleife", "Dauerschleife", (D) => `Ein guter Song verdient mehr als einen Durchgang. Jeder deiner Songs lief im Schnitt ${nf(D.repeat_ratio)}-mal.`],
+      superfan: ["Der Superfan", "Superfan", (D) => `${D.top_artists[0].name} begleitet dich durchs Jahr: ${D.top_artist_share} % deiner Hörzeit gehören einem Namen.`],
+      explorer: ["Der Entdecker", "Entdecker", (D) => `${nf(D.unique_artists)} verschiedene Künstler. Du bleibst selten lange an einem Ort.`],
+      time_traveler: ["Der Zeitreisende", "Zeitreisender", (D) => `Deine Musik stammt im Schnitt aus dem Jahr ${D.avg_year}. Früher war eben doch manches besser.`],
+      allrounder: ["Der Allrounder", "Allrounder", () => "Kein Extrem, kein Schema: Du hörst, worauf du gerade Lust hast."],
+    },
+    wrappedLabel: (u, y) => `${u} · Wrapped ${y}`,
+    listenerType: "Hörertyp",
+    minutes: "Minuten",
+    primeTimeShort: "Prime Time",
+    topArtistsShort: "Top-Künstler",
+    topSongsShort: "Top-Songs",
+    saveImage: "Als Bild speichern",
+    again: "Nochmal",
+    loading: "Lade deine Hörgeschichte …",
+    loadError: "Navidrome-Daten konnten nicht geladen werden.",
+    noScrobbles: "Für diesen Zeitraum gibt es noch keine Scrobbles.",
+    fileAll: "alle",
+  },
+};
+const T = TEXT[LANG];
+const persona = (D) => {
+  const [name, short, text] = T.personas[D.personality.key] || T.personas.allrounder;
+  return { name, short, text: text(D) };
+};
 
 // Farbwelten: Hintergrund, Schrift, Akzent, Deko
 const THEMES = {
@@ -64,13 +241,9 @@ function list(items, mapper) {
 }
 
 function hourComment(h) {
-  if (h < 5) return "Wenn die Stadt schläft, drehst du auf.";
-  if (h < 9) return "Musik ist dein Kaffee: Der Tag fängt bei dir mit Kopfhörern an.";
-  if (h < 12) return "Vormittags läuft bei dir der Soundtrack zum Durchziehen.";
-  if (h < 15) return "Mittagspause heißt bei dir: Lautstärke hoch.";
-  if (h < 18) return "Der Nachmittag gehört dir und deinen Playlists.";
-  if (h < 22) return "Feierabend. Zeit für die richtigen Songs.";
-  return "Spät am Abend kommen bei dir die besten Tracks.";
+  const bounds = [5, 9, 12, 15, 18, 22];
+  const i = bounds.findIndex((b) => h < b);
+  return T.hourComments[i === -1 ? bounds.length : i];
 }
 
 function clockSVG(hours, peak) {
@@ -90,7 +263,7 @@ function clockSVG(hours, peak) {
     const a = (h / 24) * Math.PI * 2 - Math.PI / 2;
     return `<text x="${cx + Math.cos(a) * 32}" y="${cy + Math.sin(a) * 32 + 4}" text-anchor="middle">${h}</text>`;
   }).join("");
-  return `<svg class="clock pop" ${d(0.4)} viewBox="0 0 300 300" role="img" aria-label="Hörzeit nach Uhrzeit">${bars}${lbl}</svg>`;
+  return `<svg class="clock pop" ${d(0.4)} viewBox="0 0 300 300" role="img" aria-label="${T.clockAria}">${bars}${lbl}</svg>`;
 }
 
 /* ---------- Slides ---------- */
@@ -98,19 +271,19 @@ function clockSVG(hours, peak) {
 function buildSlides(D, meta) {
   const S = [];
   const add = (theme, deco, html, opts = {}) => S.push({ theme, deco, html, dur: 7500, ...opts });
-  const yearLabel = D.year ? D.year : "Alle Zeiten";
+  const yearLabel = D.year ? D.year : T.allTime;
   const firstDate = dateLong(D.first_play);
 
   // Intro
   const yearOpts = [...meta.years.map((y) => `<option value="${y}" ${y === D.year ? "selected" : ""}>${y}</option>`),
-    `<option value="" ${D.year ? "" : "selected"}>Alle Zeiten</option>`].join("");
+    `<option value="" ${D.year ? "" : "selected"}>${T.allTime}</option>`].join("");
   const userOpts = meta.users.length > 1
     ? `<select id="pick-user">${meta.users.map((u) => `<option value="${esc(u.user_name)}" ${u.user_name === meta.user ? "selected" : ""}>${esc(u.name || u.user_name)}</option>`).join("")}</select>` : "";
   add("intro", "blobs", `
     <div class="kicker in" ${d(0.1)}>Navidrome Wrapped</div>
-    <div class="h1 in" ${d(0.25)}>Hey ${esc(D.user)}.</div>
-    <div class="h1 in accent" ${d(0.45)}>Das war dein ${esc(yearLabel)} in Musik.</div>
-    <button class="start-btn in" ${d(0.8)} data-action="start">Los geht's ▸</button>
+    <div class="h1 in" ${d(0.25)}>${T.hey(esc(D.user))}</div>
+    <div class="h1 in accent" ${d(0.45)}>${T.yourYear(esc(D.year || ""))}</div>
+    <button class="start-btn in" ${d(0.8)} data-action="start">${T.start}</button>
     <div class="pickers in" ${d(1)}><select id="pick-year">${yearOpts}</select>${userOpts}</div>`,
     { dur: null });
 
@@ -119,17 +292,17 @@ function buildSlides(D, meta) {
   // Minuten
   const hours = Math.round(D.total_minutes / 60);
   add("minutes", "stripes", `
-    <div class="kicker in" ${d(0.1)}>Seit dem ${esc(firstDate)} hast du</div>
+    <div class="kicker in" ${d(0.1)}>${T.since(esc(firstDate))}</div>
     <div class="mega in" ${d(0.3)} data-count="${D.total_minutes}">0</div>
-    <div class="h2 in" ${d(0.5)}>Minuten Musik gehört.</div>
-    <div class="lead mt-l in" ${d(1.4)}>Das sind ${nf(hours)} Stunden, verteilt auf ${nf(D.active_days)} Tage und ${nf(D.total_plays)} Songs.</div>
-    <div class="small mt in" ${d(1.9)}>${nf(D.unique_tracks)} verschiedene Titel von ${nf(D.unique_artists)} Künstlern.</div>`,
+    <div class="h2 in" ${d(0.5)}>${T.minutesMusic}</div>
+    <div class="lead mt-l in" ${d(1.4)}>${T.minutesDetail(nf(hours), nf(D.active_days), nf(D.total_plays))}</div>
+    <div class="small mt in" ${d(1.9)}>${T.uniqueDetail(nf(D.unique_tracks), nf(D.unique_artists))}</div>`,
     { dur: 8500 });
 
   // Erster Song
   add("first", "grid", `
-    <div class="kicker in" ${d(0.1)}>Es fing an am ${esc(dateFull(D.first_track.at))}</div>
-    <div class="h2 in" ${d(0.3)}>Der erste Song in deinem ${esc(D.year || "Navidrome")}:</div>
+    <div class="kicker in" ${d(0.1)}>${T.startedOn(esc(dateFull(D.first_track.at)))}</div>
+    <div class="h2 in" ${d(0.3)}>${T.firstSong(esc(D.year || ""))}</div>
     ${cover(D.first_track.id, D.first_track.title, "hero-cover mt-l", 600, "width:52%;margin-left:0")}
     <div class="h2 in" ${d(0.9)}>${esc(D.first_track.title)}</div>
     <div class="lead mt-s in" ${d(1.05)}>${esc(D.first_track.artist)}</div>`,
@@ -139,17 +312,17 @@ function buildSlides(D, meta) {
   const ts = D.top_tracks[0];
   if (ts) {
     add("song", "ring", `
-      <div class="kicker in" ${d(0.1)}>Dein Song des Jahres</div>
+      <div class="kicker in" ${d(0.1)}>${T.songOfYear}</div>
       ${cover(ts.id, ts.title, "hero-cover", 800)}
       <div class="h1 in" ${d(1.1)}>${esc(ts.title)}</div>
       <div class="lead mt-s in" ${d(1.25)}>${esc(ts.artist)}</div>
-      <div class="small mt in" ${d(1.7)}><span class="accent">${nf(ts.plays)}-mal</span> gehört, ${nf(ts.minutes)} Minuten insgesamt.</div>`,
+      <div class="small mt in" ${d(1.7)}>${T.songPlays(nf(ts.plays), nf(ts.minutes))}</div>`,
       { track: ts, dur: 9000 });
 
     add("songs", "corner", `
-      <div class="kicker in" ${d(0.1)}>Deine Top-Songs</div>
-      <div class="h2 in" ${d(0.2)} style="margin-bottom:22px">Die liefen bei dir in Dauerschleife.</div>
-      ${list(D.top_tracks.slice(0, 5), (t) => [t.title, `${t.artist} · ${t.plays}×`, t.id])}`,
+      <div class="kicker in" ${d(0.1)}>${T.topSongs}</div>
+      <div class="h2 in" ${d(0.2)} style="margin-bottom:22px">${T.topSongsSub}</div>
+      ${list(D.top_tracks.slice(0, 5), (t) => [t.title, `${t.artist} · ${nf(t.plays)}×`, t.id])}`,
       { track: ts, dur: 9000 });
   }
 
@@ -157,33 +330,33 @@ function buildSlides(D, meta) {
   const ta = D.top_artists[0];
   if (ta) {
     add("artist", "blobs", `
-      <div class="kicker in" ${d(0.1)}>Dein Künstler Nr. 1</div>
+      <div class="kicker in" ${d(0.1)}>${T.artistNo1}</div>
       ${cover(ta.cover, ta.name, "hero-cover", 800)}
       <div class="h1 in" ${d(1.1)}>${esc(ta.name)}</div>
-      <div class="lead mt in" ${d(1.4)}>${nf(ta.minutes)} Minuten, ${nf(ta.plays)} Plays, ${nf(ta.songs)} verschiedene Songs.</div>
-      <div class="small mt-s in" ${d(1.8)}>Am meisten lief „${esc(ta.top_track.title)}“.</div>`,
+      <div class="lead mt in" ${d(1.4)}>${T.artistDetail(nf(ta.minutes), nf(ta.plays), nf(ta.songs))}</div>
+      <div class="small mt-s in" ${d(1.8)}>${T.artistMost(esc(ta.top_track.title))}</div>`,
       { track: ta.top_track, dur: 9000 });
 
     add("artists", "stripes", `
-      <div class="kicker in" ${d(0.1)}>Deine Top-Künstler</div>
-      <div class="h2 in" ${d(0.2)} style="margin-bottom:22px">Die haben dein Jahr geprägt.</div>
-      ${list(D.top_artists.slice(0, 5), (a) => [a.name, `${nf(a.minutes)} Min · ${a.songs} Songs`, a.cover])}`,
+      <div class="kicker in" ${d(0.1)}>${T.topArtists}</div>
+      <div class="h2 in" ${d(0.2)} style="margin-bottom:22px">${T.topArtistsSub}</div>
+      ${list(D.top_artists.slice(0, 5), (a) => [a.name, T.artistSub(nf(a.minutes), nf(a.songs)), a.cover])}`,
       { track: ta.top_track, dur: 9000 });
   }
 
   // Alben
   if (D.top_albums.length >= 3) {
     add("albums", "grid", `
-      <div class="kicker in" ${d(0.1)}>Deine Top-Alben</div>
-      <div class="h2 in" ${d(0.2)} style="margin-bottom:22px">Am Stück gehört, immer wieder.</div>
-      ${list(D.top_albums.slice(0, 5), (a) => [a.name, `${a.artist} · ${a.plays} Plays`, a.cover])}`,
+      <div class="kicker in" ${d(0.1)}>${T.topAlbums}</div>
+      <div class="h2 in" ${d(0.2)} style="margin-bottom:22px">${T.topAlbumsSub}</div>
+      ${list(D.top_albums.slice(0, 5), (a) => [a.name, T.albumSub(a.artist, nf(a.plays)), a.cover])}`,
       { dur: 8000 });
   }
 
   // Uhrzeit
   add("clock", "none", `
-    <div class="kicker in" ${d(0.1)}>Deine Prime Time</div>
-    <div class="h1 in" ${d(0.25)}><span class="accent">${D.peak_hour} Uhr</span></div>
+    <div class="kicker in" ${d(0.1)}>${T.primeTime}</div>
+    <div class="h1 in" ${d(0.25)}><span class="accent">${T.hour(D.peak_hour)}</span></div>
     ${clockSVG(D.hours, D.peak_hour)}
     <div class="lead mt in" ${d(1.4)}>${esc(hourComment(D.peak_hour))}</div>`,
     { dur: 8000 });
@@ -192,29 +365,29 @@ function buildSlides(D, meta) {
   const wmax = Math.max(...D.weekdays, 1);
   const wtop = D.weekdays.indexOf(Math.max(...D.weekdays));
   add("week", "none", `
-    <div class="kicker in" ${d(0.1)}>Dein Lieblingstag</div>
-    <div class="h1 in" ${d(0.25)}>${WEEKDAYS_LONG[wtop]}<span class="accent">.</span></div>
-    <div class="lead mt-s in" ${d(0.45)}>Da lief bei dir am meisten Musik: ${nf(D.weekdays[wtop])} Minuten.</div>
-    <div class="bars">${D.weekdays.map((m, i) => `<div class="b ${i === wtop ? "top" : ""}"><i data-h="${Math.max(3, (m / wmax) * 100)}"></i><span>${WEEKDAYS[i]}</span></div>`).join("")}</div>`,
+    <div class="kicker in" ${d(0.1)}>${T.favDay}</div>
+    <div class="h1 in" ${d(0.25)}>${T.weekdaysLong[wtop]}<span class="accent">.</span></div>
+    <div class="lead mt-s in" ${d(0.45)}>${T.favDayDetail(nf(D.weekdays[wtop]))}</div>
+    <div class="bars">${D.weekdays.map((m, i) => `<div class="b ${i === wtop ? "top" : ""}"><i data-h="${Math.max(3, (m / wmax) * 100)}"></i><span>${T.weekdays[i]}</span></div>`).join("")}</div>`,
     { dur: 7000 });
 
   // Größter Tag
   const bd = D.biggest_day;
   add("day", "blobs", `
-    <div class="kicker in" ${d(0.1)}>Dein Rekordtag</div>
+    <div class="kicker in" ${d(0.1)}>${T.recordDay}</div>
     <div class="h1 in" ${d(0.25)}>${esc(dateFull(bd.date))}</div>
     <div class="mega in mt" ${d(0.6)} data-count="${bd.minutes}">0</div>
-    <div class="h2 in" ${d(0.8)}>Minuten an einem Tag.</div>
-    <div class="lead mt-l in" ${d(1.6)}>${nf(bd.plays)} Songs, und „${esc(bd.track.title)}“ war mittendrin.</div>`,
+    <div class="h2 in" ${d(0.8)}>${T.minutesOneDay}</div>
+    <div class="lead mt-l in" ${d(1.6)}>${T.recordDetail(nf(bd.plays), esc(bd.track.title))}</div>`,
     { track: bd.track });
 
   // Serie
   if (D.streak.days >= 3) {
     add("streak", "ring", `
-      <div class="kicker in" ${d(0.1)}>Deine längste Serie</div>
+      <div class="kicker in" ${d(0.1)}>${T.streak}</div>
       <div class="mega in" ${d(0.3)} data-count="${D.streak.days}">0</div>
-      <div class="h2 in" ${d(0.5)}>Tage am Stück Musik.</div>
-      <div class="lead mt-l in" ${d(1.3)}>Vom ${esc(dateLong(D.streak.from))} bis zum ${esc(dateLong(D.streak.to))} gab es keinen Tag ohne.</div>`,
+      <div class="h2 in" ${d(0.5)}>${T.streakDays}</div>
+      <div class="lead mt-l in" ${d(1.3)}>${T.streakDetail(esc(dateLong(D.streak.from)), esc(dateLong(D.streak.to)))}</div>`,
       { dur: 7000 });
   }
 
@@ -222,22 +395,22 @@ function buildSlides(D, meta) {
   if (D.obsession.plays >= 3) {
     const ob = D.obsession;
     add("obsess", "grid", `
-      <div class="kicker in" ${d(0.1)}>Repeat-Modus</div>
-      <div class="h2 in" ${d(0.25)}>Am ${esc(dateFull(ob.date))} konntest du nicht genug kriegen von</div>
+      <div class="kicker in" ${d(0.1)}>${T.repeat}</div>
+      <div class="h2 in" ${d(0.25)}>${T.obsessIntro(esc(dateFull(ob.date)))}</div>
       ${cover(ob.track.id, ob.track.title, "hero-cover mt-l", 600, "width:46%;margin-left:0")}
       <div class="h2 in accent" ${d(1)}>${esc(ob.track.title)}</div>
       <div class="lead mt-s in" ${d(1.15)}>${esc(ob.track.artist)}</div>
-      <div class="small mt in" ${d(1.6)}>${nf(ob.plays)}-mal an einem einzigen Tag.</div>`,
+      <div class="small mt in" ${d(1.6)}>${T.obsessTimes(nf(ob.plays))}</div>`,
       { track: ob.track, dur: 8500 });
   }
 
   // Monate
   if (D.months.length >= 2) {
     add("months", "corner", `
-      <div class="kicker in" ${d(0.1)}>Monat für Monat</div>
-      <div class="h2 in" ${d(0.2)} style="margin-bottom:22px">Wer bei dir gerade dran war.</div>
+      <div class="kicker in" ${d(0.1)}>${T.months}</div>
+      <div class="h2 in" ${d(0.2)} style="margin-bottom:22px">${T.monthsSub}</div>
       <div class="timeline">${D.months.slice(-8).map((m, i) => `
-        <div class="m in" ${d(0.4 + i * 0.12)}>${cover(m.cover, m.artist, "sm", 120)}<div><div class="ml">${esc(monthName(m.month))} · ${nf(m.minutes)} Min</div><div class="ma">${esc(m.artist)}</div></div></div>`).join("")}
+        <div class="m in" ${d(0.4 + i * 0.12)}>${cover(m.cover, m.artist, "sm", 120)}<div><div class="ml">${T.monthLine(esc(monthName(m.month)), nf(m.minutes))}</div><div class="ma">${esc(m.artist)}</div></div></div>`).join("")}
       </div>`,
       { dur: 9000 });
   }
@@ -246,38 +419,38 @@ function buildSlides(D, meta) {
   if (D.new_artists.has_history && D.new_artists.count > 0) {
     const na = D.new_artists;
     add("fresh", "stripes", `
-      <div class="kicker in" ${d(0.1)}>Neu entdeckt</div>
+      <div class="kicker in" ${d(0.1)}>${T.fresh}</div>
       <div class="mega in" ${d(0.3)} data-count="${na.count}">0</div>
-      <div class="h2 in" ${d(0.5)}>neue Künstler in deinen Ohren.</div>
-      <div class="lead mt in" ${d(1)}>${na.share} % von allem, was du gehört hast, war neu für dich. Ganz vorne:</div>
+      <div class="h2 in" ${d(0.5)}>${T.freshArtists(na.count)}</div>
+      <div class="lead mt in" ${d(1)}>${T.freshShare(nf(na.share))}</div>
       <div class="chips mt in" ${d(1.4)}>${na.top.map((a) => `<span class="chip">${esc(a.name)}</span>`).join("")}</div>`);
   }
 
   // Genres
   if (D.genre_coverage >= 30 && D.genres.length) {
     add("fresh", "grid", `
-      <div class="kicker in" ${d(0.1)}>Deine Genres</div>
+      <div class="kicker in" ${d(0.1)}>${T.genres}</div>
       <div class="h1 in accent" ${d(0.25)}>${esc(D.genres[0].name)}</div>
-      <div class="lead mt in" ${d(0.6)}>stand bei dir ganz oben. Dazu:</div>
+      <div class="lead mt in" ${d(0.6)}>${T.genreTop}</div>
       <div class="chips mt in" ${d(1)}>${D.genres.slice(1).map((g) => `<span class="chip">${esc(g.name)}</span>`).join("")}</div>`);
   }
 
   // Zeitreise
   if (D.oldest && D.oldest.year <= new Date().getFullYear() - 8) {
     add("first", "ring", `
-      <div class="kicker in" ${d(0.1)}>Zeitreise</div>
-      <div class="h2 in" ${d(0.25)}>Dein ältester Song stammt aus dem Jahr</div>
+      <div class="kicker in" ${d(0.1)}>${T.timeTravel}</div>
+      <div class="h2 in" ${d(0.25)}>${T.oldestIntro}</div>
       <div class="mega in" ${d(0.5)}>${D.oldest.year}</div>
-      <div class="lead mt in" ${d(1)}>„${esc(D.oldest.title)}“ von ${esc(D.oldest.artist)}.</div>`,
+      <div class="lead mt in" ${d(1)}>${T.oldestDetail(esc(D.oldest.title), esc(D.oldest.artist))}</div>`,
       { track: D.oldest });
   }
 
   // Hörertyp
   add("persona", "blobs", `
-    <div class="kicker in" ${d(0.1)}>Dein Hörertyp</div>
-    <div class="h2 in" ${d(0.3)}>Nach allem, was wir gehört haben, bist du …</div>
-    <div class="h1 pop mt-l accent" ${d(1)} style="font-size:clamp(44px,14cqw,84px)">${esc(D.personality.name)}</div>
-    <div class="lead mt-l in" ${d(1.8)}>${esc(D.personality.text)}</div>`,
+    <div class="kicker in" ${d(0.1)}>${T.persona}</div>
+    <div class="h2 in" ${d(0.3)}>${T.personaIntro}</div>
+    <div class="h1 pop mt-l accent" ${d(1)} style="font-size:clamp(44px,14cqw,84px)">${esc(persona(D).name)}</div>
+    <div class="lead mt-l in" ${d(1.8)}>${esc(persona(D).text)}</div>`,
     { dur: 9000, track: D.top_tracks[1] || ts });
 
   // Zusammenfassung
@@ -288,24 +461,24 @@ function buildSlides(D, meta) {
 function summaryHTML(D, yearLabel) {
   const ta = D.top_artists[0];
   return `
-    <div class="kicker in" ${d(0.1)}>${esc(D.user)} · Wrapped ${esc(yearLabel)}</div>
+    <div class="kicker in" ${d(0.1)}>${T.wrappedLabel(esc(D.user), esc(yearLabel))}</div>
     <div class="card in" ${d(0.25)}>
       <div class="top">
         ${ta ? cover(ta.cover, ta.name, "", 600) : ""}
-        <div><h4>Hörertyp</h4><div class="big">${esc(D.personality.name.replace(/^(Der|Die|Das) /, ""))}</div></div>
+        <div><h4>${T.listenerType}</h4><div class="big">${esc(persona(D).short)}</div></div>
       </div>
       <div class="cols">
-        <div><h4>Top-Künstler</h4><ol>${D.top_artists.slice(0, 5).map((a) => `<li>${esc(a.name)}</li>`).join("")}</ol></div>
-        <div><h4>Top-Songs</h4><ol>${D.top_tracks.slice(0, 5).map((t) => `<li>${esc(t.title)}</li>`).join("")}</ol></div>
+        <div><h4>${T.topArtistsShort}</h4><ol>${D.top_artists.slice(0, 5).map((a) => `<li>${esc(a.name)}</li>`).join("")}</ol></div>
+        <div><h4>${T.topSongsShort}</h4><ol>${D.top_tracks.slice(0, 5).map((t) => `<li>${esc(t.title)}</li>`).join("")}</ol></div>
       </div>
       <div class="cols">
-        <div><h4>Minuten</h4><div class="big">${nf(D.total_minutes)}</div></div>
-        <div><h4>Prime Time</h4><div class="big">${D.peak_hour} Uhr</div></div>
+        <div><h4>${T.minutes}</h4><div class="big">${nf(D.total_minutes)}</div></div>
+        <div><h4>${T.primeTimeShort}</h4><div class="big">${T.hour(D.peak_hour)}</div></div>
       </div>
     </div>
     <div class="actions in" ${d(0.6)}>
-      <button class="primary" data-action="save">Als Bild speichern</button>
-      <button data-action="restart">Nochmal</button>
+      <button class="primary" data-action="save">${T.saveImage}</button>
+      <button data-action="restart">${T.again}</button>
     </div>`;
 }
 
@@ -351,8 +524,12 @@ function show(i) {
   // Animationen beim erneuten Betreten neu starten
   el.querySelectorAll(".in,.pop,.hero-cover").forEach((n) => { n.style.animation = "none"; void n.offsetWidth; n.style.animation = ""; });
   el.querySelectorAll("[data-count]").forEach(countUp);
-  el.querySelectorAll(".bars i").forEach((b) => { b.style.height = "0"; setTimeout(() => (b.style.height = b.dataset.h + "%"), 500); });
-  el.querySelectorAll(".clock .cl").forEach((l) => {
+  const still = document.body.classList.contains("still");
+  el.querySelectorAll(".bars i").forEach((b) => {
+    if (still) { b.style.height = b.dataset.h + "%"; return; }
+    b.style.height = "0"; setTimeout(() => (b.style.height = b.dataset.h + "%"), 500);
+  });
+  if (!still) el.querySelectorAll(".clock .cl").forEach((l) => {
     l.style.strokeDasharray = "1"; l.style.strokeDashoffset = "1";
     l.style.transition = "none"; void l.getBoundingClientRect();
     l.style.transition = `stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1) ${0.5 + l.style.getPropertyValue("--i") * 0.04}s`;
@@ -472,7 +649,7 @@ async function saveImage() {
   };
 
   g.fillStyle = "#fff"; g.font = M(30);
-  g.fillText(`${D.user.toUpperCase()} · WRAPPED ${D.year || "ALLE ZEITEN"}`, 80, 140);
+  g.fillText(`${D.user.toUpperCase()} · WRAPPED ${D.year || T.allTime.toUpperCase()}`, 80, 140);
 
   const cardY = 200, cardH = 1560;
   g.fillStyle = "#cdf564";
@@ -490,11 +667,11 @@ async function saveImage() {
 
   g.fillStyle = "#121212";
   let y = iy + imgS + 110;
-  g.font = M(26); g.fillText("HÖRERTYP", 120, y - 50);
-  g.font = F(800, 76); g.fillText(fit(D.personality.name, W - 240, F(800, 76)), 120, y + 20);
+  g.font = M(26); g.fillText(T.listenerType.toUpperCase(), 120, y - 50);
+  g.font = F(800, 76); g.fillText(fit(persona(D).name, W - 240, F(800, 76)), 120, y + 20);
   y += 120;
   const colX = [120, W / 2 + 20], colW = W / 2 - 160;
-  g.font = M(26); g.fillText("TOP-KÜNSTLER", colX[0], y); g.fillText("TOP-SONGS", colX[1], y);
+  g.font = M(26); g.fillText(T.topArtistsShort.toUpperCase(), colX[0], y); g.fillText(T.topSongsShort.toUpperCase(), colX[1], y);
   y += 60;
   for (let i = 0; i < 5; i++) {
     const a = D.top_artists[i], t = D.top_tracks[i];
@@ -502,16 +679,16 @@ async function saveImage() {
     if (t) g.fillText(fit(`${i + 1} ${t.title}`, colW, F(800, 40)), colX[1], y + i * 58);
   }
   y += 5 * 58 + 70;
-  g.font = M(26); g.fillText("MINUTEN", colX[0], y); g.fillText("PRIME TIME", colX[1], y);
-  g.font = F(800, 84); g.fillText(nf(D.total_minutes), colX[0], y + 90); g.fillText(`${D.peak_hour} Uhr`, colX[1], y + 90);
+  g.font = M(26); g.fillText(T.minutes.toUpperCase(), colX[0], y); g.fillText(T.primeTimeShort.toUpperCase(), colX[1], y);
+  g.font = F(800, 84); g.fillText(nf(D.total_minutes), colX[0], y + 90); g.fillText(T.hour(D.peak_hour), colX[1], y + 90);
 
   g.fillStyle = "#fff"; g.font = M(26);
-  g.fillText("musik.chaos.lan · Navidrome Wrapped", 80, H - 90);
+  g.fillText(`${location.host} · Navidrome Wrapped`, 80, H - 90);
 
   c.toBlob((blob) => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `wrapped-${D.year || "alle"}-${D.user}.png`;
+    a.download = `wrapped-${D.year || T.fileAll}-${D.user}.png`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }, "image/png");
@@ -557,7 +734,7 @@ function bindInput() {
 }
 
 async function main() {
-  $("#slides").innerHTML = `<div class="loading">Lade deine Hörgeschichte …</div>`;
+  $("#slides").innerHTML = `<div class="loading">${T.loading}</div>`;
   const params = new URLSearchParams(location.search);
   if (params.has("still")) document.body.classList.add("still");
   const user = params.get("user") || "";
@@ -569,14 +746,14 @@ async function main() {
     const data = await (await fetch(`api/wrapped?user=${encodeURIComponent(meta.user)}&year=${year}`)).json();
     state.meta = meta; state.data = data;
     state.slides = buildSlides(data, meta);
-    if (data.empty) state.slides[0].html += `<div class="lead mt in" ${d(1.2)}>Für diesen Zeitraum gibt es noch keine Scrobbles.</div>`;
+    if (data.empty) state.slides[0].html += `<div class="lead mt in" ${d(1.2)}>${T.noScrobbles}</div>`;
     render();
     bindInput();
     // #3 in der URL springt direkt zu Slide 3 (praktisch zum Testen)
     show(parseInt(location.hash.slice(1), 10) || 0);
     requestAnimationFrame(tick);
   } catch (err) {
-    $("#slides").innerHTML = `<div class="loading">Navidrome-Daten konnten nicht geladen werden.<br>${esc(err.message)}</div>`;
+    $("#slides").innerHTML = `<div class="loading">${T.loadError}<br>${esc(err.message)}</div>`;
   }
 }
 
